@@ -26,9 +26,16 @@ function prompt_skwp_precmd {
   if (( $+functions[ruby-info] )); then
     ruby-info
   fi
+
+  # Get aws information
+  if (( $+functions[aws-info] )); then
+    aws-info
+  fi
 }
 
 function prompt_skwp_setup {
+  echo "prezto-themes/prompt_skwp_setup: running prompt_skwp_setup"
+
   setopt LOCAL_OPTIONS
   unsetopt XTRACE KSH_ARRAYS
   prompt_opts=(cr percent sp subst)
@@ -64,11 +71,13 @@ function prompt_skwp_setup {
   zstyle ':prezto:module:git:info:untracked' format "${__PROMPT_SKWP_COLORS[3]}●%f"
   zstyle ':prezto:module:git:info:keys' format 'prompt' '(%b%d%a%m%u)'
 
-  # ruby info (rvm, rbenv)
-  zstyle ':prezto:module:ruby:info:version' format '[%v]'
+  zstyle ':prezto:module:aws:info:profile' format 'AWS Profile: %p'
+  aws-info
 
-  PROMPT="[%D{%Y/%m/%d} %*] ${__PROMPT_SKWP_COLORS[3]}%n%f@${__PROMPT_SKWP_COLORS[2]}%m%f ${__PROMPT_SKWP_COLORS[5]}%~%f "'$git_info[prompt]'"$ "
-  RPROMPT='%F{blue}${ruby_info[version]}'
+  echo "setting prompt"
+  PROMPT="[%D{%y/%m/%d} %*] ${__PROMPT_SKWP_COLORS[3]}%n%f@${__PROMPT_SKWP_COLORS[2]}mac ${__PROMPT_SKWP_COLORS[5]}%~%f "'$git_info[prompt]'"
+${__PROMPT_SKWP_COLORS[2]}${aws_info[profile]}%f
+$ "
 }
 
 prompt_skwp_setup "$@"
