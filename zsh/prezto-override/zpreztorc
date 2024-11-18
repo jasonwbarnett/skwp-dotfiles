@@ -37,6 +37,7 @@ zstyle ':prezto:load' pmodule \
   'git' \
   'osx' \
   'ruby' \
+  'aws' \
   'syntax-highlighting' \
   'history-substring-search' \
   'ssh' \
