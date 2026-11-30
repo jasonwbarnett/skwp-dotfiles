@@ -3,6 +3,9 @@
 #  * RVM/Rbenv info shown on the right
 #  * Git branch info on the left
 #  * Single line prompt
+#  * Git info is computed in the background, so the prompt (and a brand-new terminal) is
+#    usable immediately even in big repos where `git status` takes a second or more; the
+#    prompt redraws itself when the git segment is ready.
 #
 # Authors:
 #   Steve Losh <steve@stevelosh.com>
@@ -12,14 +15,62 @@
 #   Sorin Ionescu <sorin.ionescu@gmail.com>
 #   Yan Pritzker <yan@pritzker.ws>
 
+# Runs in a background subshell: compute git-info for directory $1, print the prompt segment.
+function _prompt_skwp_git_worker {
+  setopt LOCAL_OPTIONS
+  unsetopt XTRACE KSH_ARRAYS
+  builtin cd -q -- "$1" 2>/dev/null || return 0
+  git-info on
+  git-info
+  print -r -- "${git_info[prompt]}"
+}
+
+# zle calls this (as a widget) when the worker's output is ready: store it, redraw the prompt.
+function _prompt_skwp_git_done {
+  setopt LOCAL_OPTIONS
+  unsetopt XTRACE KSH_ARRAYS
+  local fd=$1 result=''
+  IFS= read -r -u $fd result 2>/dev/null
+  zle -F $fd 2>/dev/null
+  exec {fd}<&-
+  (( fd == _prompt_skwp_git_fd )) && _prompt_skwp_git_fd=0
+  if [[ ${git_info[prompt]-} != "$result" ]]; then
+    git_info[prompt]=$result
+    zle .reset-prompt
+  fi
+}
+
+function _prompt_skwp_git_async {
+  # Drop the previous prompt's worker if it hasn't reported back yet.
+  if (( _prompt_skwp_git_fd )); then
+    zle -F $_prompt_skwp_git_fd 2>/dev/null
+    exec {_prompt_skwp_git_fd}<&-
+    _prompt_skwp_git_fd=0
+  fi
+  # New directory: don't keep showing the previous repo's info while the worker runs.
+  # (Same directory: keep the last value until the fresh one arrives, so nothing flickers.)
+  if [[ $PWD != "$_prompt_skwp_git_pwd" ]]; then
+    git_info[prompt]=''
+    _prompt_skwp_git_pwd=$PWD
+  fi
+  zle -N _prompt_skwp_git_done
+  exec {_prompt_skwp_git_fd}< <(_prompt_skwp_git_worker "$PWD")
+  zle -F -w $_prompt_skwp_git_fd _prompt_skwp_git_done
+}
+
 function prompt_skwp_precmd {
   setopt LOCAL_OPTIONS
   unsetopt XTRACE KSH_ARRAYS
 
-  # Get Git repository information.
+  # Get Git repository information: asynchronously when the line editor is available,
+  # otherwise (e.g. ZLE disabled) the old synchronous way.
   if (( $+functions[git-info] )); then
-    git-info on
-    git-info
+    if [[ -o zle ]]; then
+      _prompt_skwp_git_async
+    else
+      git-info on
+      git-info
+    fi
   fi
 
   # Get ruby information
@@ -41,6 +92,11 @@ function prompt_skwp_setup {
   autoload -Uz add-zsh-hook
 
   add-zsh-hook precmd prompt_skwp_precmd
+
+  # State for the async git segment.
+  typeset -gA git_info
+  typeset -gi _prompt_skwp_git_fd=0
+  typeset -g _prompt_skwp_git_pwd=''
 
   # Use extended color pallete if available.
   if [[ $TERM = *256color* || $TERM = *rxvt* ]]; then
