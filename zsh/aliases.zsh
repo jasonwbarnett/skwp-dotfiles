@@ -3,14 +3,13 @@
 # Don't change. The following determines where YADR is installed.
 yadr=$HOME/.yadr
 
-# Get operating system
+# Get operating system ($OSTYPE is set by both zsh and bash, so no need to spawn uname)
 platform='unknown'
-unamestr=$(uname)
-if [[ $unamestr == 'Linux' ]]; then
-  platform='linux'
-elif [[ $unamestr == 'Darwin' ]]; then
-  platform='darwin'
-fi
+case "$OSTYPE" in
+  linux*)  platform='linux';  unamestr='Linux' ;;
+  darwin*) platform='darwin'; unamestr='Darwin' ;;
+  *)       unamestr=$(uname) ;;
+esac
 
 # YADR support
 alias yav='yadr vim-add-plugin'
@@ -52,11 +51,12 @@ alias ae='vim $yadr/zsh/aliases.zsh' #alias edit
 alias ar='source $yadr/zsh/aliases.zsh'  #alias reload
 alias gar="killall -HUP -u \"$USER\" zsh"  #global alias reload
 
-# vim using
-mvim --version > /dev/null 2>&1
-MACVIM_INSTALLED=$?
-if [ $MACVIM_INSTALLED -eq 0 ]; then
+# vim using (look mvim up on PATH instead of running `mvim --version`, which costs 50-200ms per shell)
+if command -v mvim > /dev/null 2>&1; then
+  MACVIM_INSTALLED=0
   alias vim="mvim -v"
+else
+  MACVIM_INSTALLED=1
 fi
 
 # mimic vim functions
