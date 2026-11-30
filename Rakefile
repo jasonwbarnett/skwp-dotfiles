@@ -260,6 +260,12 @@ def install_prezto
 
   run %{ ln -nfs "$HOME/.yadr/zsh/prezto" "${ZDOTDIR:-$HOME}/.zprezto" }
 
+  # Extra prezto modules kept in yadr. This prezto version only loads modules
+  # from its own modules/ dir, so link each one in.
+  Dir.glob('zsh/prezto-modules/*').each do |dir|
+    run %{ ln -nfs "$HOME/.yadr/#{dir}" "$HOME/.yadr/zsh/prezto/modules/#{File.basename(dir)}" }
+  end
+
   # The prezto runcoms are only going to be installed if zprezto has never been installed
   install_files(Dir.glob('zsh/prezto-override/zshrc'), :symlink)
   install_files(Dir.glob('zsh/prezto/runcoms/zlogin'), :symlink)

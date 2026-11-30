@@ -1,0 +1,35 @@
+#
+# Exposes the active AWS profile ($AWS_PROFILE) via the $aws_info associative
+# array.
+#
+# Authors:
+#   Jason Barnett <J@sonBarnett.com>
+#
+
+function aws-info() {
+    local profile
+    local profile_format
+    local profile_formatted
+
+    # Clean up previous $aws_info.
+    unset aws_info
+    typeset -gA aws_info
+
+    # Fetch the current AWS profile from the environment or AWS CLI configuration.
+    if [[ -n "$AWS_PROFILE" ]]; then
+      profile="$AWS_PROFILE"
+    else
+      profile="unset"
+    fi
+
+    # Format profile.
+    if [[ -n "$profile" ]]; then
+      zstyle -s ':prezto:module:aws:info:profile' format 'profile_format'
+      zformat -f profile_formatted "$profile_format" "p:$profile"
+      aws_info[profile]="$profile_formatted"
+    fi
+
+    return 0
+}
+
+aws-info
