@@ -265,8 +265,8 @@ def install_prezto
   install_files(Dir.glob('zsh/prezto/runcoms/zlogin'), :symlink)
   install_files(Dir.glob('zsh/prezto/runcoms/zlogout'), :symlink)
   install_files(Dir.glob('zsh/prezto-override/zpreztorc'), :symlink)
-  install_files(Dir.glob('zsh/prezto/runcoms/zprofile'), :symlink)
-  install_files(Dir.glob('zsh/prezto/runcoms/zshenv'), :symlink)
+  install_files(Dir.glob('zsh/prezto-override/zprofile'), :symlink)
+  install_files(Dir.glob('zsh/prezto-override/zshenv'), :symlink)
 
   puts
   puts "Creating directories for your customizations"
